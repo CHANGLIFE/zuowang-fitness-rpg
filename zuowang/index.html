@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ecdc">
+<title>坐忘诀 · 久坐修仙运动系统</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b23a2e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff' font-family='KaiTi,STKaiti,serif'%3E%E5%9D%90%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 水墨远山背景 -->
+<div class="bg" aria-hidden="true">
+  <svg class="bg-mount" viewBox="0 0 1440 460" preserveAspectRatio="none">
+    <defs>
+      <filter id="inkblur"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="inkblur2"><feGaussianBlur stdDeviation="14"/></filter>
+    </defs>
+    <path filter="url(#inkblur2)" fill="#1e1b18" opacity=".05"
+      d="M0 300 L120 250 L260 285 L400 210 L540 270 L700 190 L860 265 L1010 200 L1180 270 L1320 225 L1440 260 L1440 460 L0 460 Z"/>
+    <path filter="url(#inkblur)" fill="#1e1b18" opacity=".07"
+      d="M0 350 L150 300 L300 340 L470 265 L620 330 L790 255 L960 335 L1130 270 L1290 330 L1440 295 L1440 460 L0 460 Z"/>
+    <path filter="url(#inkblur)" fill="#2f6b62" opacity=".06"
+      d="M0 400 L180 360 L360 395 L540 340 L740 395 L920 350 L1120 395 L1300 360 L1440 385 L1440 460 L0 460 Z"/>
+  </svg>
+  <div class="bg-wash"></div>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-seal">坐忘</div>
+      <div class="brand-sub">久坐修仙 · 运动成道</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="side-quote" id="sideQuote">起身，即是修行</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top" id="top"></header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<!-- 创角向导 -->
+<div id="boot" class="boot" hidden></div>
+
+<!-- 浮层 -->
+<div id="sitcard" class="sitcard" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<div id="practice" class="overlay" hidden></div>
+<div id="brk" class="overlay" hidden></div>
+<div id="toast" class="toast-wrap"></div>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/story.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
