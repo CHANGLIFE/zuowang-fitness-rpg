@@ -3,28 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3ecdc">
+<meta name="theme-color" content="#07110f">
 <title>坐忘诀 · 久坐修仙运动系统</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b23a2e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff' font-family='KaiTi,STKaiti,serif'%3E%E5%9D%90%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%238f2c22'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23f1dba0' font-family='KaiTi,STKaiti,serif'%3E%E5%9D%90%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=20261212a">
 </head>
 <body>
 
-<!-- 水墨远山背景 -->
+<!-- 夜山墨绿世界背景 -->
 <div class="bg" aria-hidden="true">
-  <svg class="bg-mount" viewBox="0 0 1440 460" preserveAspectRatio="none">
+  <div class="bg-sky"></div>
+  <div class="bg-stars"></div>
+  <div class="bg-moon"></div>
+  <div class="bg-mist"></div>
+  <div class="bg-mist m2"></div>
+
+  <svg class="bg-mount" viewBox="0 0 1440 620" preserveAspectRatio="none">
     <defs>
-      <filter id="inkblur"><feGaussianBlur stdDeviation="6"/></filter>
-      <filter id="inkblur2"><feGaussianBlur stdDeviation="14"/></filter>
+      <linearGradient id="mFar" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2f5b51" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#122622" stop-opacity=".1"/>
+      </linearGradient>
+      <linearGradient id="mMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#234a42" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#0e201c" stop-opacity=".55"/>
+      </linearGradient>
+      <linearGradient id="mNear" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#173a33"/>
+        <stop offset="1" stop-color="#07110f"/>
+      </linearGradient>
+      <linearGradient id="mMist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#a5e6cc" stop-opacity="0"/>
+        <stop offset="1" stop-color="#a5e6cc" stop-opacity=".13"/>
+      </linearGradient>
+      <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="softer" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="12"/></filter>
     </defs>
-    <path filter="url(#inkblur2)" fill="#1e1b18" opacity=".05"
-      d="M0 300 L120 250 L260 285 L400 210 L540 270 L700 190 L860 265 L1010 200 L1180 270 L1320 225 L1440 260 L1440 460 L0 460 Z"/>
-    <path filter="url(#inkblur)" fill="#1e1b18" opacity=".07"
-      d="M0 350 L150 300 L300 340 L470 265 L620 330 L790 255 L960 335 L1130 270 L1290 330 L1440 295 L1440 460 L0 460 Z"/>
-    <path filter="url(#inkblur)" fill="#2f6b62" opacity=".06"
-      d="M0 400 L180 360 L360 395 L540 340 L740 395 L920 350 L1120 395 L1300 360 L1440 385 L1440 460 L0 460 Z"/>
+
+    <!-- 远山：淡墨 -->
+    <path filter="url(#softer)" fill="url(#mFar)"
+      d="M0 300 C 120 250, 210 285, 330 232 C 450 180, 530 255, 670 212 C 790 176, 870 245, 1010 202 C 1130 166, 1230 232, 1345 206 C 1400 192, 1440 212, 1440 212 L1440 620 L0 620 Z"/>
+    <!-- 雾带 -->
+    <rect x="0" y="255" width="1440" height="120" fill="url(#mMist)"/>
+    <!-- 中山 -->
+    <path filter="url(#soft)" fill="url(#mMid)"
+      d="M0 378 C 140 336, 240 366, 380 314 C 500 272, 600 344, 740 302 C 880 260, 980 334, 1120 296 C 1240 264, 1340 322, 1440 300 L1440 620 L0 620 Z"/>
+    <!-- 山间楼阁剪影 -->
+    <g fill="#0b1a17" opacity=".78">
+      <path d="M1150 300 L1182 300 L1182 288 L1150 288 Z"/>
+      <path d="M1142 290 C 1160 276, 1172 276, 1190 290 Z"/>
+      <path d="M1152 276 L1180 276 L1180 266 L1152 266 Z"/>
+      <path d="M1145 268 C 1160 256, 1172 256, 1187 268 Z"/>
+      <rect x="1164" y="248" width="4" height="12"/>
+    </g>
+    <!-- 雾带二 -->
+    <rect x="0" y="340" width="1440" height="130" fill="url(#mMist)"/>
+    <!-- 近山：浓墨 -->
+    <path fill="url(#mNear)"
+      d="M0 458 C 160 420, 300 446, 460 400 C 600 362, 700 426, 860 392 C 1000 364, 1120 420, 1280 388 C 1360 372, 1400 388, 1440 382 L1440 620 L0 620 Z"/>
+    <!-- 松影 -->
+    <g fill="#050d0b" opacity=".85">
+      <path d="M92 470 C 100 430, 118 410, 132 400 C 128 430, 122 450, 116 474 Z"/>
+      <ellipse cx="136" cy="398" rx="34" ry="9"/>
+      <ellipse cx="116" cy="414" rx="26" ry="7"/>
+      <ellipse cx="150" cy="420" rx="22" ry="6"/>
+      <path d="M1290 420 C 1298 388, 1312 372, 1324 364 C 1320 388, 1315 404, 1310 424 Z"/>
+      <ellipse cx="1328" cy="362" rx="30" ry="8"/>
+      <ellipse cx="1310" cy="376" rx="22" ry="6"/>
+    </g>
   </svg>
-  <div class="bg-wash"></div>
+
+  <canvas id="dust"></canvas>
+  <div class="bg-vignette"></div>
 </div>
 
 <div id="app" class="app" hidden>
@@ -55,12 +105,17 @@
 <div id="brk" class="overlay" hidden></div>
 <div id="toast" class="toast-wrap"></div>
 
-<script src="js/data.js"></script>
-<script src="js/store.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/story.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/app.js"></script>
+<!-- 错误面板：出问题时不静默，直接摆出来 -->
+<div id="fatal" class="fatal" hidden></div>
+
+<script src="js/data.js?v=20261212a"></script>
+<script src="js/store.js?v=20261212a"></script>
+<script src="js/engine.js?v=20261212a"></script>
+<script src="js/story.js?v=20261212a"></script>
+<script src="js/shifu.js?v=20261212a"></script>
+<script src="js/audio.js?v=20261212a"></script>
+<script src="js/fx.js?v=20261212a"></script>
+<script src="js/ui.js?v=20261212a"></script>
+<script src="js/app.js?v=20261212a"></script>
 </body>
 </html>

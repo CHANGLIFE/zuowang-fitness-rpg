@@ -1,140 +1,176 @@
-/* 坐忘诀 · 数值与内容配置
- * 所有数字来自《坐忘诀-产品策划方案-v0.1》4.2 / 附录 A
- * 原则：数字由代码计算，不交给 AI；按时长与组数计价，不按重量与速度 */
+/* 坐忘诀 · 数值与内容配置 v2
+ * 原则：
+ * 1. 数字全部由代码计算，不交给 AI
+ * 2. 按时长计价，不按重量与速度。硬撑不会多给一分
+ * 3. 成长曲线前密后疏：最需要正反馈的头两周，反馈最密
+ * 4. 上限是保护，不是障碍。灵气封顶 + 时长封顶 + 调息日，三层防过度运动 */
 (function (global) {
   'use strict';
 
-  /* ---------- 境界体系：20 阶，跨 9 境 ---------- */
-  var STAGES = [];
-  function push(realmKey, realmName, names, costs, cap, tier) {
-    for (var i = 0; i < names.length; i++) {
-      STAGES.push({
-        idx: STAGES.length,
-        realmKey: realmKey,
-        realmName: realmName,
-        name: names[i],
-        cost: costs[i],
-        cap: cap,
-        tier: tier
-      });
-    }
-  }
-  var lq = [], lqCost = [];
-  for (var i = 1; i <= 9; i++) { lq.push('练气' + ['一','二','三','四','五','六','七','八','九'][i - 1] + '层'); lqCost.push(500); }
-  push('lianqi', '练气期', lq, lqCost, 200, 1);
-  push('zhuji', '筑基期', ['筑基初期', '筑基中期', '筑基后期'], [2000, 2500, 3000], 250, 2);
-  push('jindan', '金丹期', ['金丹期'], [10000], 300, 3);
-  push('yuanying', '元婴期', ['元婴期'], [20000], 350, 4);
-  push('huashen', '化神期', ['化神期'], [35000], 400, 5);
-  push('fanxu', '返虚期', ['返虚期'], [60000], 450, 6);
-  push('dacheng', '大乘期', ['大乘期'], [100000], 500, 7);
-  push('dujie', '渡劫期', ['渡劫期'], [160000], 600, 8);
-
-  /* 每个大境界的现实体征对照：游戏数字必须能翻译回身体 */
-  var REALMS = {
-    lianqi: {
-      name: '练气期', motto: '起身，即是修行',
+  /* ============================================================
+   * 一、境界体系：30 阶跨 8 境
+   * 练气九层（9 阶）+ 其余七境各分初/中/后（3 阶 × 7）
+   * ============================================================ */
+  var REALM_DEF = [
+    {
+      key: 'lianqi', name: '练气期', tier: 1, cap: 200,
+      place: '静室', scene: '格子间里的一方蒲团',
+      motto: '起身，即是修行',
       body: '下班不再腰背发僵，起身不头晕。',
-      unlock: '久坐守护、每日功课、黄阶功法',
+      unlock: '久坐守护、每日功课、黄阶功法、修炼地图',
+      stages: ['练气一层', '练气二层', '练气三层', '练气四层', '练气五层', '练气六层', '练气七层', '练气八层', '练气九层'],
+      costs: [60, 90, 120, 160, 200, 250, 300, 360, 420],
       trial: null
     },
-    zhuji: {
-      name: '筑基期', motto: '道心初成，日日不辍',
+    {
+      key: 'zhuji', name: '筑基期', tier: 2, cap: 240,
+      place: '引灵峰', scene: '窗外第一次有了风',
+      motto: '道心初成，日日不辍',
       body: '一天不活动会觉得少了点什么。',
-      unlock: '五行属性、灵石、玄阶功法',
-      trial: {
-        name: '筑基劫',
-        desc: '累计 7 天，每日起身疏经不少于 3 次',
-        goal: 7,
-        metric: 'standDays'
-      }
+      unlock: '五行属性、灵石、玄阶功法、调息日',
+      stages: ['筑基初期', '筑基中期', '筑基后期'],
+      costs: [700, 1100, 1500],
+      trial: { name: '筑基劫', desc: '累计 7 天，每日起身疏经不少于 3 次', goal: 7, metric: 'standDays' }
     },
-    jindan: {
-      name: '金丹期', motto: '气沉丹田，行止有度',
+    {
+      key: 'jindan', name: '金丹期', tier: 3, cap: 280,
+      place: '丹房', scene: '身体开始自己记得要动',
+      motto: '气沉丹田，行止有度',
       body: '爬三层楼不喘，坐姿自然挺直。',
-      unlock: '渡劫试炼、心愿单、地阶功法',
-      trial: {
-        name: '金丹劫',
-        desc: '道心连击达到 14 天，且完成过 1 次 30 分钟以上修炼',
-        goal: 14,
-        metric: 'streak',
-        extra: 'longSession30'
-      }
+      unlock: '渡劫试炼、心愿单、地阶功法、周常功课',
+      stages: ['金丹初期', '金丹中期', '金丹后期'],
+      costs: [2000, 2600, 3200],
+      trial: { name: '金丹劫', desc: '道心连击达到 14 天，且有 1 天修满主修时长', goal: 14, metric: 'streak', extra: 'day30' }
     },
-    yuanying: {
-      name: '元婴期', motto: '脱胎换骨，筋骨重塑',
+    {
+      key: 'yuanying', name: '元婴期', tier: 4, cap: 320,
+      place: '紫府', scene: '心里那盏灯亮了',
+      motto: '脱胎换骨，筋骨重塑',
       body: '体检报告上少了几个箭头。',
-      unlock: '功法图鉴、境界称号、天阶功法',
-      trial: {
-        name: '元婴劫',
-        desc: '近 30 天内完成 12 次正式修炼',
-        goal: 12,
-        metric: 'formal30'
-      }
+      unlock: '功法熟练度、天阶功法',
+      stages: ['元婴初期', '元婴中期', '元婴后期'],
+      costs: [4200, 5000, 6400],
+      trial: { name: '元婴劫', desc: '近 30 天内有 12 天修满主修时长', goal: 12, metric: 'formal30' }
     },
-    huashen: {
-      name: '化神期', motto: '神行合一，气象自成',
+    {
+      key: 'huashen', name: '化神期', tier: 5, cap: 360,
+      place: '神游台', scene: '精力能撑到下班以后',
+      motto: '神行合一，气象自成',
       body: '精力能撑到下班后，周末想出门。',
-      unlock: '自定义功法、周报统计',
-      trial: {
-        name: '化神劫',
-        desc: '完成 1 次 45 分钟以上修炼，且道心连击达到 21 天',
-        goal: 21,
-        metric: 'streak',
-        extra: 'longSession45'
-      }
+      unlock: '仙阶功法、属性上限再开',
+      stages: ['化神初期', '化神中期', '化神后期'],
+      costs: [7000, 8500, 11000],
+      trial: { name: '化神劫', desc: '道心连击达到 21 天，且有 1 天超出主修时长 10 分钟', goal: 21, metric: 'streak', extra: 'day45' }
     },
-    fanxu: {
-      name: '返虚期', motto: '返璞归真，不假外求',
+    {
+      key: 'fanxu', name: '返虚期', tier: 6, cap: 400,
+      place: '归墟', scene: '不再需要数字来证明',
+      motto: '返璞归真，不假外求',
       body: '身体状态稳定，身边的人开始问你最近怎么了。',
       unlock: '传道、道场',
-      trial: {
-        name: '返虚劫',
-        desc: '体魄、气海、筋骨各达到 6 重（各 120 点）',
-        goal: 6,
-        metric: 'attr3'
-      }
+      stages: ['返虚初期', '返虚中期', '返虚后期'],
+      costs: [11000, 13500, 16000],
+      trial: { name: '返虚劫', desc: '体魄、气海、筋骨各达到 5 重（各 100 点）', goal: 5, metric: 'attr3' }
     },
-    dacheng: {
-      name: '大乘期', motto: '大道至简，行即是道',
+    {
+      key: 'dacheng', name: '大乘期', tier: 7, cap: 450,
+      place: '大道崖', scene: '修行过成了日子',
+      motto: '大道至简，行即是道',
       body: '生活方式已经重塑，运动不再是任务。',
       unlock: '全库功法开放',
-      trial: {
-        name: '大乘劫',
-        desc: '累计修行满 200 天',
-        goal: 200,
-        metric: 'totalDays'
-      }
+      stages: ['大乘初期', '大乘中期', '大乘后期'],
+      costs: [15000, 19000, 23000],
+      trial: { name: '大乘劫', desc: '累计修行满 200 天', goal: 200, metric: 'totalDays' }
     },
-    dujie: {
-      name: '渡劫期', motto: '行云流水，坐忘无碍',
+    {
+      key: 'dujie', name: '渡劫期', tier: 8, cap: 500,
+      place: '天门', scene: '云海之上，门已半开',
+      motto: '行云流水，坐忘无碍',
       body: '你可以带着别人一起动了。',
       unlock: '飞升',
-      trial: {
-        name: '飞升劫',
-        desc: '道心连击达到 100 天不断',
-        goal: 100,
-        metric: 'streak'
-      }
+      stages: ['渡劫初期', '渡劫中期', '渡劫后期'],
+      costs: [20000, 25000, 30000],
+      trial: { name: '飞升劫', desc: '道心连击达到 100 天不断', goal: 100, metric: 'streak' }
     }
+  ];
+
+  /* 境界灵气倍率：让「做满主修时长」在任何境界都约等于气海上限的七成。
+   * 没有它，功法灵气不随境界成长，后期每日上限形同虚设，成长会停滞。
+   * 定在七成，是给功法熟练度（最高 +30%）和属性加成（最高 +12%）留出兑现空间，
+   * 否则加成会把气海顶满，加成也就白加了。 */
+  var REALM_QI_MULT = {
+    lianqi: 2.0, zhuji: 2.5, jindan: 2.9, yuanying: 3.3,
+    huashen: 3.7, fanxu: 4.1, dacheng: 4.6, dujie: 5.2
   };
 
-  /* 大境界突破时的五行总点门槛（防止只刷一种动作） */
-  var ATTR_GATE = { zhuji: 40, jindan: 100, yuanying: 200, huashen: 320, fanxu: 460, dacheng: 620, dujie: 800 };
+  var STAGES = [];
+  var REALMS = {};
+  var REALM_ORDER = [];
+  var REALM_START = {};
 
-  /* ---------- 五行五维属性 ---------- */
+  REALM_DEF.forEach(function (rd) {
+    var qm = REALM_QI_MULT[rd.key] || 1;
+    REALM_ORDER.push(rd.key);
+    REALM_START[rd.key] = STAGES.length;
+    rd.stages.forEach(function (nm, i) {
+      STAGES.push({
+        idx: STAGES.length,
+        realmKey: rd.key,
+        realmName: rd.name,
+        name: nm,
+        cost: rd.costs[i],
+        cap: rd.cap,
+        qiMult: qm,
+        tier: rd.tier,
+        stepInRealm: i,
+        realmSize: rd.stages.length
+      });
+    });
+    REALMS[rd.key] = {
+      key: rd.key, name: rd.name, tier: rd.tier, cap: rd.cap, qiMult: qm,
+      place: rd.place, scene: rd.scene,
+      motto: rd.motto, body: rd.body, unlock: rd.unlock,
+      trial: rd.trial,
+      stageNames: rd.stages, costs: rd.costs
+    };
+  });
+
+  /* 大境界突破时的五行总点门槛（防止只刷一种动作） */
+  var ATTR_GATE = { zhuji: 50, jindan: 150, yuanying: 300, huashen: 480, fanxu: 660, dacheng: 820, dujie: 960 };
+
+  /* ============================================================
+   * 二、五行五维属性
+   * 属性上限随境界解锁：不会提前封顶，也不会一步到位
+   * 属性有实际加成：成长反哺修炼效率，形成正循环
+   * ============================================================ */
   var ATTRS = [
-    { key: 'po', name: '体魄', wx: '土', color: '#9a6b2f', desc: '力量、肌肉量', feed: '力量训练、俯卧撑、深蹲、臀桥' },
-    { key: 'hai', name: '气海', wx: '火', color: '#b23a2e', desc: '心肺耐力', feed: '快走、爬楼、跳绳、有氧' },
-    { key: 'jin', name: '筋骨', wx: '木', color: '#2f6b62', desc: '柔韧、体态', feed: '拉伸、瑜伽、体态训练' },
-    { key: 'shen', name: '神识', wx: '水', color: '#3a5a7a', desc: '专注、精力', feed: '呼吸吐纳、规律作息、复盘' },
-    { key: 'fa', name: '身法', wx: '金', color: '#8a7a2a', desc: '敏捷、平衡', feed: '平衡训练、球类、跳绳' }
+    { key: 'po', name: '体魄', wx: '土', color: '#dba35c', desc: '力量、肌肉量', feed: '力量训练、俯卧撑、深蹲、臀桥' },
+    { key: 'hai', name: '气海', wx: '火', color: '#e2725b', desc: '心肺耐力', feed: '快走、爬楼、跳绳、有氧' },
+    { key: 'jin', name: '筋骨', wx: '木', color: '#6fc7a8', desc: '柔韧、体态', feed: '拉伸、瑜伽、体态训练' },
+    { key: 'shen', name: '神识', wx: '水', color: '#6aa6d9', desc: '专注、精力', feed: '呼吸吐纳、规律作息、复盘' },
+    { key: 'fa', name: '身法', wx: '金', color: '#e6cb78', desc: '敏捷、平衡', feed: '平衡训练、球类、跳绳' }
   ];
   var ATTR_PER_LEVEL = 20;   /* 每 20 点一重 */
-  var ATTR_MAX_LEVEL = 9;    /* 共 9 重 */
 
-  /* ---------- 功法库（动作即功法） ---------- */
+  /* 各境界的属性重数上限。总点上限 = 5 × 12 × 20 = 1200 */
+  var ATTR_CAP_BY_REALM = { lianqi: 3, zhuji: 5, jindan: 7, yuanying: 9, huashen: 10, fanxu: 11, dacheng: 12, dujie: 12 };
+  var ATTR_MAX_LEVEL = 12;
+
+  /* 属性加成：每重给什么 */
+  var ATTR_FX = {
+    po: { pct: 0.01, types: ['strength'], desc: '力量类功法灵气 +1%／重' },
+    hai: { capAdd: 2, desc: '每日气海上限 +2／重' },
+    jin: { pct: 0.01, types: ['stretch'], desc: '拉伸类功法灵气 +1%／重' },
+    shen: { chance: 0.01, desc: '奇遇概率 +1%／重' },
+    fa: { stand: 0.5, desc: '起身疏经奖励 +0.5／重' }
+  };
+
+  /* ============================================================
+   * 三、功法库（动作即功法）25 门
+   * 灵气按时长计价：约 3 灵气/分钟起，阶位越高单位收益略高
+   * ============================================================ */
   var GONGFU = [
+    /* ---------- 黄阶：练气一层全开 ---------- */
     {
       id: 'guixi', name: '龟息功', tier: 1, minStage: 0, dur: 180, qi: 9,
       attrs: { shen: 3 }, type: 'breath', seal: '息',
@@ -169,7 +205,7 @@
       ]
     },
     {
-      id: 'kaoshan', name: '靠山立', tier: 1, minStage: 0, dur: 180, qi: 6,
+      id: 'kaoshan', name: '靠山立', tier: 1, minStage: 0, dur: 180, qi: 9,
       attrs: { jin: 3 }, type: 'stretch', seal: '立',
       desc: '靠墙站立，把被椅子压弯的脊柱重新摆正。',
       steps: [
@@ -189,7 +225,7 @@
       ]
     },
     {
-      id: 'dengyun', name: '登云阶', tier: 1, minStage: 0, dur: 60, qi: 8,
+      id: 'dengyun', name: '登云阶', tier: 1, minStage: 0, dur: 60, qi: 3,
       attrs: { hai: 1 }, type: 'cardio', seal: '阶',
       desc: '爬两层楼梯。不追求速度，能说话的速度刚刚好。',
       steps: [
@@ -220,8 +256,10 @@
         { t: 150, text: '缓慢起身，不要突然站直' }
       ]
     },
+
+    /* ---------- 玄阶：筑基初期 ---------- */
     {
-      id: 'hubu', name: '虎步', tier: 2, minStage: 9, dur: 600, qi: 30,
+      id: 'hubu', name: '虎步', tier: 2, minStage: 9, dur: 600, qi: 35,
       attrs: { po: 6, jin: 3 }, type: 'strength', seal: '虎',
       desc: '靠墙静蹲加臀桥。下肢力量与髋部稳定的根基。',
       steps: [
@@ -233,8 +271,8 @@
       ]
     },
     {
-      id: 'benlei', name: '奔雷走', tier: 2, minStage: 9, dur: 1200, qi: 40,
-      attrs: { hai: 2, fa: 1 }, type: 'cardio', seal: '雷',
+      id: 'benlei', name: '奔雷走', tier: 2, minStage: 9, dur: 1200, qi: 70,
+      attrs: { hai: 4, fa: 2 }, type: 'cardio', seal: '雷',
       desc: '二十分钟快走。气海扩容的主力功法。',
       steps: [
         { t: 0, text: '前 3 分钟慢走热身' },
@@ -244,7 +282,7 @@
       ]
     },
     {
-      id: 'tieban', name: '铁板桥', tier: 2, minStage: 9, dur: 180, qi: 24,
+      id: 'tieban', name: '铁板桥', tier: 2, minStage: 9, dur: 180, qi: 11,
       attrs: { po: 3, jin: 2 }, type: 'strength', seal: '桥',
       desc: '平板支撑三组。核心稳了，腰才不痛。',
       steps: [
@@ -255,8 +293,8 @@
       ]
     },
     {
-      id: 'hengji', name: '金鸡独立', tier: 2, minStage: 9, dur: 180, qi: 24,
-      attrs: { fa: 3 }, type: 'balance', seal: '衡',
+      id: 'hengji', name: '金鸡独立', tier: 2, minStage: 9, dur: 180, qi: 11,
+      attrs: { fa: 4 }, type: 'balance', seal: '衡',
       desc: '单腿平衡。身法之始，也是最容易忽略的一环。',
       steps: [
         { t: 0, text: '右脚抬起，保持平衡 30 秒' },
@@ -265,9 +303,11 @@
         { t: 140, text: '双脚站立，缓慢左右转移重心' }
       ]
     },
+
+    /* ---------- 地阶：金丹期 ---------- */
     {
-      id: 'fuhu', name: '伏虎', tier: 3, minStage: 12, dur: 240, qi: 32,
-      attrs: { po: 4 }, type: 'strength', seal: '伏',
+      id: 'fuhu', name: '伏虎', tier: 3, minStage: 12, dur: 240, qi: 16,
+      attrs: { po: 5 }, type: 'strength', seal: '伏',
       desc: '标准俯卧撑三组。体魄进阶的标志。',
       steps: [
         { t: 0, text: '第一组，做不动时膝盖着地' },
@@ -277,8 +317,8 @@
       ]
     },
     {
-      id: 'zhenyue', name: '镇岳', tier: 3, minStage: 12, dur: 240, qi: 32,
-      attrs: { po: 4 }, type: 'strength', seal: '岳',
+      id: 'zhenyue', name: '镇岳', tier: 3, minStage: 12, dur: 240, qi: 16,
+      attrs: { po: 5 }, type: 'strength', seal: '岳',
       desc: '深蹲三组。下盘不稳，一切免谈。',
       steps: [
         { t: 0, text: '第一组 12 次，膝盖与脚尖同向' },
@@ -288,8 +328,8 @@
       ]
     },
     {
-      id: 'qingyuan', name: '青鸢', tier: 3, minStage: 12, dur: 300, qi: 36,
-      attrs: { hai: 3, fa: 2 }, type: 'cardio', seal: '鸢',
+      id: 'qingyuan', name: '青鸢', tier: 3, minStage: 12, dur: 300, qi: 20,
+      attrs: { hai: 4, fa: 2 }, type: 'cardio', seal: '鸢',
       desc: '跳绳五分钟。气海与身法同时精进。',
       steps: [
         { t: 0, text: '空摇热身 30 秒' },
@@ -298,7 +338,20 @@
       ]
     },
     {
-      id: 'jingang', name: '金刚不坏', tier: 4, minStage: 13, dur: 2700, qi: 120,
+      id: 'qingshen', name: '轻身术', tier: 3, minStage: 13, dur: 300, qi: 20,
+      attrs: { hai: 3, fa: 4 }, type: 'cardio', seal: '轻',
+      desc: '开合跳与高抬腿。不用绳子也能把心率提起来。',
+      steps: [
+        { t: 0, text: '原地踏步 30 秒，让脚踝热起来' },
+        { t: 30, text: '开合跳 40 秒，休息 20 秒，循环' },
+        { t: 180, text: '高抬腿 30 秒，休息 30 秒' },
+        { t: 250, text: '站定，缓慢深呼吸，等心率回落' }
+      ]
+    },
+
+    /* ---------- 天阶：元婴期 ---------- */
+    {
+      id: 'jingang', name: '金刚不坏', tier: 4, minStage: 15, dur: 2700, qi: 200,
       attrs: { po: 8, hai: 4, jin: 4 }, type: 'strength', seal: '刚',
       desc: '四十五分钟完整训练。灵气封顶，但收益最高。',
       steps: [
@@ -306,29 +359,156 @@
         { t: 300, text: '主体训练：力量、有氧、拉伸自由组合' },
         { t: 2400, text: '整理放松 5 分钟' }
       ]
+    },
+    {
+      id: 'songgu', name: '松骨功', tier: 4, minStage: 16, dur: 600, qi: 45,
+      attrs: { jin: 8, shen: 3 }, type: 'stretch', seal: '松',
+      desc: '全身筋膜放松。练完像给身体换了一次油。',
+      steps: [
+        { t: 0, text: '颈部与肩胛：缓慢画圈各 10 次' },
+        { t: 120, text: '胸椎伸展：双手抱头，上身后仰停 10 秒，重复 6 次' },
+        { t: 260, text: '髋部：鸽子式左右各停 40 秒' },
+        { t: 420, text: '大腿后侧与小腿：各停 30 秒' },
+        { t: 540, text: '仰卧，全身放松，呼吸放慢' }
+      ]
+    },
+
+    /* ---------- 仙阶：化神期及以上 ---------- */
+    {
+      id: 'liuxu', name: '流虚步', tier: 5, minStage: 18, dur: 900, qi: 75,
+      attrs: { hai: 6, fa: 6 }, type: 'cardio', seal: '流',
+      desc: '快走中加入变向与停步。气海与身法一起练。',
+      steps: [
+        { t: 0, text: '慢走 2 分钟热身' },
+        { t: 120, text: '快走 3 分钟，然后突然停步站稳 5 秒' },
+        { t: 300, text: '侧向并步走 2 分钟，左右各一次' },
+        { t: 480, text: '倒退慢走 1 分钟（注意身后）' },
+        { t: 600, text: '快走 3 分钟收尾' },
+        { t: 840, text: '站定拉伸小腿与大腿' }
+      ]
+    },
+    {
+      id: 'tuna', name: '吐纳归元', tier: 5, minStage: 19, dur: 600, qi: 50,
+      attrs: { shen: 10 }, type: 'breath', seal: '元',
+      desc: '十分钟呼吸加身体扫描。神识成长最快的一门。',
+      steps: [
+        { t: 0, text: '坐直，闭眼，注意力放在呼吸上' },
+        { t: 120, text: '吸 4 秒，屏 4 秒，呼 6 秒' },
+        { t: 300, text: '把注意力移到脚趾，感受它的存在，再慢慢上移' },
+        { t: 480, text: '扫描到头顶，再从头顶回到腹部' },
+        { t: 560, text: '缓缓睁眼，活动手指' }
+      ],
+      breath: { in: 4, hold: 4, out: 6 }
+    },
+    {
+      id: 'wuxing', name: '五行导引', tier: 5, minStage: 21, dur: 1200, qi: 100,
+      attrs: { jin: 7, shen: 5, po: 3 }, type: 'stretch', seal: '导',
+      desc: '五式导引，对应五行。筋骨、神识、体魄一起松动。',
+      steps: [
+        { t: 0, text: '木式：双臂上举如托天，脊柱拉长，停 15 秒' },
+        { t: 240, text: '火式：扩胸后展，肩胛夹紧，停 10 秒，重复 8 次' },
+        { t: 480, text: '土式：马步沉腰，双手按膝，停 30 秒' },
+        { t: 720, text: '金式：侧弓步拉伸，左右各停 30 秒' },
+        { t: 960, text: '水式：俯身屈膝，脊柱一节节放松，停 20 秒' },
+        { t: 1140, text: '收势：缓慢起身，深呼吸三次' }
+      ]
+    },
+    {
+      id: 'zhoutian', name: '周天搬运', tier: 5, minStage: 22, dur: 1500, qi: 125,
+      attrs: { hai: 8, po: 6, jin: 3 }, type: 'cardio', seal: '周',
+      desc: '二十五分钟综合循环。力量、有氧、拉伸一圈走完。',
+      steps: [
+        { t: 0, text: '关节活动热身 3 分钟' },
+        { t: 180, text: '深蹲 15 次，接快走 3 分钟' },
+        { t: 480, text: '俯卧撑 10 次，接快走 3 分钟' },
+        { t: 780, text: '臀桥 15 次，接快走 3 分钟' },
+        { t: 1080, text: '全身拉伸 5 分钟' },
+        { t: 1400, text: '站定调息，等心率回落' }
+      ]
+    },
+    {
+      id: 'taiji', name: '太极云手', tier: 5, minStage: 24, dur: 1800, qi: 150,
+      attrs: { fa: 8, jin: 8, shen: 4 }, type: 'balance', seal: '云',
+      desc: '三十分钟缓慢连贯的平衡与柔韧。慢，就是这门的要点。',
+      steps: [
+        { t: 0, text: '起势：双脚与肩同宽，重心下沉' },
+        { t: 180, text: '云手：双手在胸前交替划圆，腰随之转动' },
+        { t: 600, text: '野马分鬃：弓步分掌，左右各 8 次' },
+        { t: 1020, text: '金鸡独立：单腿支撑，双手上举，各 40 秒' },
+        { t: 1380, text: '白鹤亮翅：缓慢展开双臂，停 20 秒' },
+        { t: 1680, text: '收势：双手下落，回到起势' }
+      ]
+    },
+    {
+      id: 'wanjun', name: '万钧步', tier: 5, minStage: 25, dur: 1200, qi: 100,
+      attrs: { po: 9, hai: 6 }, type: 'strength', seal: '钧',
+      desc: '负重深蹲与爬楼。体魄的最后一程。',
+      steps: [
+        { t: 0, text: '徒手深蹲热身 15 次' },
+        { t: 120, text: '负重深蹲（背包即可）12 次 × 3 组' },
+        { t: 540, text: '爬楼 4 层，用鼻子呼吸' },
+        { t: 780, text: '再爬 4 层，下楼时放慢' },
+        { t: 1020, text: '大腿与臀部拉伸' }
+      ]
+    },
+    {
+      id: 'zuowang', name: '坐忘无碍', tier: 5, minStage: 27, dur: 2700, qi: 225,
+      attrs: { po: 4, hai: 4, jin: 4, shen: 4, fa: 4 }, type: 'breath', seal: '忘',
+      desc: '四十五分钟闭关：动静结合，最后归于静坐。坐忘诀的本门功法。',
+      steps: [
+        { t: 0, text: '关节活动热身 5 分钟' },
+        { t: 300, text: '力量：俯卧撑、深蹲、臀桥各 3 组' },
+        { t: 900, text: '有氧：快走或踏步 12 分钟' },
+        { t: 1620, text: '拉伸：全身大肌群各 30 秒' },
+        { t: 2040, text: '静坐：闭眼，只数呼吸' },
+        { t: 2520, text: '缓缓睁眼，起身' }
+      ],
+      breath: { in: 4, hold: 7, out: 8 }
     }
   ];
 
-  var TIER_NAME = { 1: '黄阶', 2: '玄阶', 3: '地阶', 4: '天阶' };
-  var TIER_COLOR = { 1: '#9a6b2f', 2: '#2f6b62', 3: '#6a4a7a', 4: '#b88a2a' };
+  var TIER_NAME = { 1: '黄阶', 2: '玄阶', 3: '地阶', 4: '天阶', 5: '仙阶' };
+  var TIER_COLOR = { 1: '#d9b56c', 2: '#6fc7a8', 3: '#b58ad9', 4: '#f3dc9c', 5: '#f0b8a8' };
 
-  /* ---------- 快捷打卡（不跟练，直接记录已完成的运动） ---------- */
-  var QUICK = [
-    { id: 'walk10', name: '户外快走 10 分钟', qi: 20, attrs: { hai: 1 }, sec: 600, formal: true, icon: '走' },
-    { id: 'stand30', name: '站立办公 30 分钟', qi: 15, attrs: { jin: 1 }, sec: 1800, formal: false, icon: '站' },
-    { id: 'water', name: '起身接水', qi: 2, attrs: {}, sec: 30, formal: false, icon: '水', dailyMax: 8 },
-    { id: 'stairs', name: '爬楼梯 2 层', qi: 8, attrs: { hai: 1 }, sec: 120, formal: false, icon: '阶', dailyMax: 6 },
-    { id: 'train20', name: '完整训练 20 分钟', qi: 60, attrs: { po: 3, hai: 1, jin: 1 }, sec: 1200, formal: true, icon: '炼' },
-    { id: 'train30', name: '完整训练 30 分钟', qi: 90, attrs: { po: 5, hai: 2, jin: 2 }, sec: 1800, formal: true, icon: '炼' },
-    { id: 'train45', name: '完整训练 45 分钟', qi: 120, attrs: { po: 7, hai: 3, jin: 3 }, sec: 2700, formal: true, icon: '炼' }
+  /* 功法熟练度：同一门练得越多越精，灵气加成递增 */
+  var GF_LEVELS = [
+    { n: 0, name: '入门', need: 0, bonus: 0 },
+    { n: 1, name: '小成', need: 3, bonus: 0.1 },
+    { n: 2, name: '大成', need: 10, bonus: 0.2 },
+    { n: 3, name: '圆满', need: 25, bonus: 0.3 }
   ];
 
-  /* ---------- 每日四门功课 ---------- */
+  /* ============================================================
+   * 四、现实运动 ↔ 修仙修炼 映射表
+   * 这是整个游戏的认知骨架：用户看得懂"我做的事在游戏里是什么"
+   * ============================================================ */
+  var MAPPING = [
+    { real: '起身走动 1 分钟', xian: '踱步术 · 疏经', attr: '身法', gf: 'duobu', why: '打破久坐，血液重新流动' },
+    { real: '腹式呼吸 3 分钟', xian: '龟息功 · 吐纳', attr: '神识', gf: 'guixi', why: '心率下降，焦躁缓解' },
+    { real: '颈肩拉伸 2 分钟', xian: '引颈诀 · 舒筋', attr: '筋骨', gf: 'yinjing', why: '松开被屏幕锁住的颈椎' },
+    { real: '靠墙站立 3 分钟', xian: '靠山立 · 正骨', attr: '筋骨', gf: 'kaoshan', why: '把压弯的脊柱摆回去' },
+    { real: '肩背激活 2 分钟', xian: '展翼式 · 开胸', attr: '筋骨', gf: 'zhanyi', why: '打开被键盘锁住的胸腔' },
+    { real: '爬两层楼梯', xian: '登云阶 · 行气', attr: '气海', gf: 'dengyun', why: '心肺被唤醒，不追求速度' },
+    { real: '桌面俯卧撑 2 分钟', xian: '扶案撑 · 锻体', attr: '体魄', gf: 'fuan', why: '零器械的力量入门' },
+    { real: '髋腰拉伸 3 分钟', xian: '拾穗式 · 松髋', attr: '筋骨', gf: 'shisui', why: '久坐让髋关节变紧' },
+    { real: '静蹲与臀桥 10 分钟', xian: '虎步 · 固本', attr: '体魄', gf: 'hubu', why: '下肢是久坐人群最弱的一环' },
+    { real: '快走 20 分钟', xian: '奔雷走 · 扩海', attr: '气海', gf: 'benlei', why: '气海扩容的主力' },
+    { real: '平板支撑 3 组', xian: '铁板桥 · 护腰', attr: '体魄', gf: 'tieban', why: '核心稳了，腰才不痛' },
+    { real: '单腿平衡 3 分钟', xian: '金鸡独立 · 定身', attr: '身法', gf: 'hengji', why: '平衡最先随久坐退化' },
+    { real: '跳绳 5 分钟', xian: '青鸢 · 轻身', attr: '气海', gf: 'qingyuan', why: '心肺与协调一起练' },
+    { real: '完整训练 45 分钟', xian: '金刚不坏 · 闭关', attr: '体魄', gf: 'jingang', why: '一次把力量、有氧、拉伸做完' },
+    { real: '写一句复盘', xian: '悟道 · 省身', attr: '神识', gf: null, why: '把身体的感受记下来' },
+    { real: '久坐超过 45 分钟', xian: '坐魔入体 · 淤塞', attr: null, gf: null, why: '收益减半，起身一次即可疏通', bad: true }
+  ];
+
+  /* ============================================================
+   * 五、每日功课与周常
+   * ============================================================ */
   var TASKS = [
-    { id: 'morning', name: '晨间吐纳', desc: '完成一次龟息功（呼吸吐纳）', qi: 9, icon: '晨' },
-    { id: 'stand', name: '起身疏经', desc: '响应久坐提醒起身不少于 3 次', qi: 15, icon: '起' },
-    { id: 'main', name: '今日主修', desc: '当日累计修炼满 20 分钟', qi: 30, icon: '修' },
-    { id: 'night', name: '睡前收功', desc: '完成一次拉伸类功法，并写一句复盘', qi: 6, icon: '收' }
+    { id: 'morning', name: '晨间吐纳', desc: '完成一次龟息功（呼吸吐纳）', qi: 9, stones: 2, icon: '晨' },
+    { id: 'stand', name: '起身疏经', desc: '响应久坐提醒起身不少于 3 次', qi: 15, stones: 2, icon: '起' },
+    { id: 'main', name: '今日主修', desc: '当日累计修炼满目标时长', qi: 30, stones: 3, icon: '修' },
+    { id: 'night', name: '睡前收功', desc: '完成一次拉伸类功法，并写一句复盘', qi: 6, stones: 2, icon: '收' }
   ];
 
   var TIER_MODE = {
@@ -337,16 +517,39 @@
     biguan: { name: '闭关', desc: '主修 45 分钟，适合进阶期', min: 45 }
   };
 
-  /* ---------- 久坐守护 ---------- */
-  var SIT = {
-    warn: 40,          /* 分钟：预警 */
-    clog: 45,          /* 分钟：淤塞，收益减半 */
-    madCount: 5,       /* 单日淤塞次数：走火入魔 */
-    standBonus: 5,     /* 响应提醒的疏经奖励 */
-    dndMax: 3          /* 每日闭关免打扰次数 */
+  /* 周常功课：每周一重置 */
+  var WEEKLY = [
+    { id: 'w_stand', name: '疏经周课', desc: '本周起身疏经 20 次', goal: 20, metric: 'stand', stones: 30 },
+    { id: 'w_formal', name: '主修周课', desc: '本周完成 5 次正式修炼（20 分钟以上）', goal: 5, metric: 'formal', stones: 40 },
+    { id: 'w_rest', name: '调息周课', desc: '本周至少调息 1 天', goal: 1, metric: 'rest', stones: 25 }
+  ];
+
+  /* ============================================================
+   * 六、上限与休息日（防过度运动的核心）
+   * ============================================================ */
+  var LIMIT = {
+    dailySec: 3600,        /* 每日计入灵气的运动时长上限：60 分钟 */
+    weeklySec: 18000,      /* 每周计入灵气的运动时长上限：300 分钟（WHO 中高强度上限） */
+    singleSec: 2700,       /* 单次上限 45 分钟 */
+    firstQi: 10,           /* 每日首修奖励 */
+    restSec: 1200,         /* 调息日时长上限 20 分钟 */
+    restCapRatio: 0.5,     /* 调息日气海上限比例 */
+    restPerWeek: 2,        /* 每周最多调息 2 天 */
+    restStones: 10,        /* 完成调息奖励灵石 */
+    suggestAfter: 6        /* 连续修行 6 天后建议调息 */
   };
 
-  /* ---------- 连击倍数 ---------- */
+  /* ============================================================
+   * 七、久坐守护
+   * ============================================================ */
+  var SIT = {
+    warn: 40,
+    clog: 45,
+    madCount: 5,
+    standBonus: 5,
+    dndMax: 3
+  };
+
   var STREAK_MULT = [
     { d: 30, m: 1.5 },
     { d: 14, m: 1.3 },
@@ -354,30 +557,131 @@
     { d: 3, m: 1.1 }
   ];
 
-  /* ---------- 灵石与道具 ---------- */
+  /* ============================================================
+   * 八、灵石与道具
+   * ============================================================ */
   var ITEMS = [
     { id: 'tea', name: '清心茶', desc: '今日免打扰 2 小时', cost: 20, icon: '茶' },
     { id: 'shield', name: '护体金光', desc: '今日淤塞不降收益', cost: 30, icon: '金' },
     { id: 'array', name: '聚灵阵', desc: '今日气海上限提高 20%', cost: 40, icon: '阵' }
   ];
 
-  /* ---------- 成就（只奖励做过的事，从不唠叨） ---------- */
-  var ACHIEVES = [
-    { id: 'first', name: '初入道门', desc: '完成第一次修炼', check: function (s) { return s.stats.sessions >= 1; } },
-    { id: 'streak3', name: '道心初现', desc: '道心连击 3 天', check: function (s) { return s.streak.best >= 3; } },
-    { id: 'streak7', name: '七日不辍', desc: '道心连击 7 天', check: function (s) { return s.streak.best >= 7; } },
-    { id: 'streak30', name: '月月精进', desc: '道心连击 30 天', check: function (s) { return s.streak.best >= 30; } },
-    { id: 'stand100', name: '破坐者', desc: '累计起身 100 次', check: function (s) { return s.stats.stands >= 100; } },
-    { id: 'stand500', name: '行云流水', desc: '累计起身 500 次', check: function (s) { return s.stats.stands >= 500; } },
-    { id: 'full', name: '功课圆满', desc: '首次四门功课全满', check: function (s) { return s.stats.fullDays >= 1; } },
-    { id: 'sit5', name: '知止', desc: '单日久坐不超过 5 小时', check: function (s) { return s.stats.minSitDay !== null && s.stats.minSitDay <= 300; } },
-    { id: 'long45', name: '闭关有成', desc: '完成一次 45 分钟以上修炼', check: function (s) { return s.stats.long45 >= 1; } },
-    { id: 'zhuji', name: '筑基', desc: '突破至筑基期', check: function (s) { return s.stage >= 9; } },
-    { id: 'jindan', name: '金丹', desc: '突破至金丹期', check: function (s) { return s.stage >= 12; } },
-    { id: 'yuanying', name: '元婴', desc: '突破至元婴期', check: function (s) { return s.stage >= 13; } }
+  /* ============================================================
+   * 九、成就
+   * A. 阶段成就：按境界分链，每境 3-4 个，形成进阶感
+   * B. 行为成就：只奖励做过的事，从不唠叨
+   * prog(s) 返回 [当前, 目标]，用于进度条
+   * ============================================================ */
+  var STAGE_ACHIEVES = [
+    /* 练气期 */
+    { id: 'sa_1', realm: 'lianqi', name: '初醒', desc: '完成第一次修炼', stones: 5, check: function (s) { return s.stats.sessions >= 1; }, prog: function (s) { return [s.stats.sessions, 1]; } },
+    { id: 'sa_2', realm: 'lianqi', name: '入门', desc: '修至练气三层', stones: 10, check: function (s) { return s.stage >= 2; }, prog: function (s) { return [s.stage + 1, 3]; } },
+    { id: 'sa_3', realm: 'lianqi', name: '气感', desc: '修至练气六层', stones: 15, check: function (s) { return s.stage >= 5; }, prog: function (s) { return [s.stage + 1, 6]; } },
+    { id: 'sa_4', realm: 'lianqi', name: '练气圆满', desc: '修至练气九层', stones: 25, check: function (s) { return s.stage >= 8; }, prog: function (s) { return [s.stage + 1, 9]; } },
+    /* 筑基期 */
+    { id: 'sa_5', realm: 'zhuji', name: '立基', desc: '突破至筑基期', stones: 40, check: function (s) { return s.stage >= 9; }, prog: function (s) { return [s.stage + 1, 10]; } },
+    { id: 'sa_6', realm: 'zhuji', name: '固本', desc: '修至筑基中期', stones: 30, check: function (s) { return s.stage >= 10; }, prog: function (s) { return [s.stage + 1, 11]; } },
+    { id: 'sa_7', realm: 'zhuji', name: '筑基圆满', desc: '修至筑基后期', stones: 50, check: function (s) { return s.stage >= 11; }, prog: function (s) { return [s.stage + 1, 12]; } },
+    /* 金丹期 */
+    { id: 'sa_8', realm: 'jindan', name: '凝丹', desc: '突破至金丹期', stones: 80, check: function (s) { return s.stage >= 12; }, prog: function (s) { return [s.stage + 1, 13]; } },
+    { id: 'sa_9', realm: 'jindan', name: '丹成', desc: '修至金丹中期', stones: 60, check: function (s) { return s.stage >= 13; }, prog: function (s) { return [s.stage + 1, 14]; } },
+    { id: 'sa_10', realm: 'jindan', name: '金丹圆满', desc: '修至金丹后期', stones: 100, check: function (s) { return s.stage >= 14; }, prog: function (s) { return [s.stage + 1, 15]; } },
+    /* 元婴期 */
+    { id: 'sa_11', realm: 'yuanying', name: '婴成', desc: '突破至元婴期', stones: 120, check: function (s) { return s.stage >= 15; }, prog: function (s) { return [s.stage + 1, 16]; } },
+    { id: 'sa_12', realm: 'yuanying', name: '婴满', desc: '修至元婴中期', stones: 90, check: function (s) { return s.stage >= 16; }, prog: function (s) { return [s.stage + 1, 17]; } },
+    { id: 'sa_13', realm: 'yuanying', name: '元婴圆满', desc: '修至元婴后期', stones: 150, check: function (s) { return s.stage >= 17; }, prog: function (s) { return [s.stage + 1, 18]; } },
+    /* 化神期 */
+    { id: 'sa_14', realm: 'huashen', name: '神游', desc: '突破至化神期', stones: 180, check: function (s) { return s.stage >= 18; }, prog: function (s) { return [s.stage + 1, 19]; } },
+    { id: 'sa_15', realm: 'huashen', name: '神凝', desc: '修至化神中期', stones: 130, check: function (s) { return s.stage >= 19; }, prog: function (s) { return [s.stage + 1, 20]; } },
+    { id: 'sa_16', realm: 'huashen', name: '化神圆满', desc: '修至化神后期', stones: 220, check: function (s) { return s.stage >= 20; }, prog: function (s) { return [s.stage + 1, 21]; } },
+    /* 返虚期 */
+    { id: 'sa_17', realm: 'fanxu', name: '返虚', desc: '突破至返虚期', stones: 260, check: function (s) { return s.stage >= 21; }, prog: function (s) { return [s.stage + 1, 22]; } },
+    { id: 'sa_18', realm: 'fanxu', name: '虚静', desc: '修至返虚中期', stones: 180, check: function (s) { return s.stage >= 22; }, prog: function (s) { return [s.stage + 1, 23]; } },
+    { id: 'sa_19', realm: 'fanxu', name: '返虚圆满', desc: '修至返虚后期', stones: 300, check: function (s) { return s.stage >= 23; }, prog: function (s) { return [s.stage + 1, 24]; } },
+    /* 大乘期 */
+    { id: 'sa_20', realm: 'dacheng', name: '大乘', desc: '突破至大乘期', stones: 360, check: function (s) { return s.stage >= 24; }, prog: function (s) { return [s.stage + 1, 25]; } },
+    { id: 'sa_21', realm: 'dacheng', name: '乘满', desc: '修至大乘中期', stones: 240, check: function (s) { return s.stage >= 25; }, prog: function (s) { return [s.stage + 1, 26]; } },
+    { id: 'sa_22', realm: 'dacheng', name: '大乘圆满', desc: '修至大乘后期', stones: 420, check: function (s) { return s.stage >= 26; }, prog: function (s) { return [s.stage + 1, 27]; } },
+    /* 渡劫期 */
+    { id: 'sa_23', realm: 'dujie', name: '临劫', desc: '突破至渡劫期', stones: 500, check: function (s) { return s.stage >= 27; }, prog: function (s) { return [s.stage + 1, 28]; } },
+    { id: 'sa_24', realm: 'dujie', name: '劫满', desc: '修至渡劫中期', stones: 320, check: function (s) { return s.stage >= 28; }, prog: function (s) { return [s.stage + 1, 29]; } },
+    { id: 'sa_25', realm: 'dujie', name: '渡劫圆满', desc: '修至渡劫后期', stones: 600, check: function (s) { return s.stage >= 29; }, prog: function (s) { return [s.stage + 1, 30]; } },
+    { id: 'sa_26', realm: 'dujie', name: '飞升', desc: '渡劫成功，飞升上界', stones: 1000, check: function (s) { return !!s.flown; }, prog: function (s) { return [s.flown ? 1 : 0, 1]; } }
   ];
 
-  /* ---------- 剧情模板池（本地规则引擎） ---------- */
+  var ACHIEVES = [
+    { id: 'streak3', name: '道心初现', desc: '道心连击 3 天', stones: 5, check: function (s) { return s.streak.best >= 3; }, prog: function (s) { return [s.streak.best, 3]; } },
+    { id: 'streak7', name: '七日不辍', desc: '道心连击 7 天', stones: 10, check: function (s) { return s.streak.best >= 7; }, prog: function (s) { return [s.streak.best, 7]; } },
+    { id: 'streak14', name: '两周成习', desc: '道心连击 14 天', stones: 20, check: function (s) { return s.streak.best >= 14; }, prog: function (s) { return [s.streak.best, 14]; } },
+    { id: 'streak30', name: '月月精进', desc: '道心连击 30 天', stones: 40, check: function (s) { return s.streak.best >= 30; }, prog: function (s) { return [s.streak.best, 30]; } },
+    { id: 'streak60', name: '两月不怠', desc: '道心连击 60 天', stones: 80, check: function (s) { return s.streak.best >= 60; }, prog: function (s) { return [s.streak.best, 60]; } },
+    { id: 'streak100', name: '百日道心', desc: '道心连击 100 天', stones: 200, check: function (s) { return s.streak.best >= 100; }, prog: function (s) { return [s.streak.best, 100]; } },
+
+    { id: 'stand20', name: '起身成习', desc: '累计起身 20 次', stones: 5, check: function (s) { return s.stats.stands >= 20; }, prog: function (s) { return [s.stats.stands, 20]; } },
+    { id: 'stand100', name: '破坐者', desc: '累计起身 100 次', stones: 20, check: function (s) { return s.stats.stands >= 100; }, prog: function (s) { return [s.stats.stands, 100]; } },
+    { id: 'stand500', name: '行云流水', desc: '累计起身 500 次', stones: 80, check: function (s) { return s.stats.stands >= 500; }, prog: function (s) { return [s.stats.stands, 500]; } },
+
+    { id: 'full1', name: '功课圆满', desc: '首次四门功课全满', stones: 10, check: function (s) { return s.stats.fullDays >= 1; }, prog: function (s) { return [s.stats.fullDays, 1]; } },
+    { id: 'full10', name: '十日圆满', desc: '累计 10 天功课全满', stones: 40, check: function (s) { return s.stats.fullDays >= 10; }, prog: function (s) { return [s.stats.fullDays, 10]; } },
+    { id: 'full30', name: '月满', desc: '累计 30 天功课全满', stones: 120, check: function (s) { return s.stats.fullDays >= 30; }, prog: function (s) { return [s.stats.fullDays, 30]; } },
+
+    { id: 'sit5', name: '知止', desc: '单日久坐不超过 5 小时', stones: 15, check: function (s) { return s.stats.minSitDay !== null && s.stats.minSitDay <= 300; }, prog: function (s) { return [s.stats.minSitDay === null ? 0 : Math.max(0, 300 - s.stats.minSitDay), 300]; } },
+    { id: 'long30', name: '半小时', desc: '完成一次 30 分钟以上修炼', stones: 15, check: function (s) { return s.stats.long30 >= 1; }, prog: function (s) { return [s.stats.long30, 1]; } },
+    { id: 'long45', name: '闭关有成', desc: '完成一次 45 分钟以上修炼', stones: 30, check: function (s) { return s.stats.long45 >= 1; }, prog: function (s) { return [s.stats.long45, 1]; } },
+
+    { id: 'gf1', name: '功法小成', desc: '任一功法达到小成', stones: 10, check: function (s) { return gfMaxLevel(s) >= 1; }, prog: function (s) { return [gfMaxLevel(s), 1]; } },
+    { id: 'gf3', name: '三门小成', desc: '三门功法达到小成', stones: 25, check: function (s) { return gfCountLevel(s, 1) >= 3; }, prog: function (s) { return [gfCountLevel(s, 1), 3]; } },
+    { id: 'gfmax', name: '一门圆满', desc: '任一功法达到圆满', stones: 60, check: function (s) { return gfMaxLevel(s) >= 3; }, prog: function (s) { return [gfMaxLevel(s), 3]; } },
+
+    { id: 'attr200', name: '五行初成', desc: '五行总点达到 200', stones: 20, check: function (s) { return attrTotalOf(s) >= 200; }, prog: function (s) { return [attrTotalOf(s), 200]; } },
+    { id: 'attr600', name: '五行大成', desc: '五行总点达到 600', stones: 80, check: function (s) { return attrTotalOf(s) >= 600; }, prog: function (s) { return [attrTotalOf(s), 600]; } },
+    { id: 'attr1200', name: '五行圆满', desc: '五行总点达到 1200', stones: 300, check: function (s) { return attrTotalOf(s) >= 1200; }, prog: function (s) { return [attrTotalOf(s), 1200]; } },
+
+    { id: 'rest1', name: '知止不殆', desc: '首次完成调息', stones: 10, check: function (s) { return (s.stats.restDays || 0) >= 1; }, prog: function (s) { return [s.stats.restDays || 0, 1]; } },
+    { id: 'rest10', name: '张弛有度', desc: '累计调息 10 天', stones: 50, check: function (s) { return (s.stats.restDays || 0) >= 10; }, prog: function (s) { return [s.stats.restDays || 0, 10]; } },
+    { id: 'week5', name: '周课常修', desc: '累计完成 5 个周常', stones: 40, check: function (s) { return (s.stats.weekDone || 0) >= 5; }, prog: function (s) { return [s.stats.weekDone || 0, 5]; } },
+    { id: 'week20', name: '周课不落', desc: '累计完成 20 个周常', stones: 150, check: function (s) { return (s.stats.weekDone || 0) >= 20; }, prog: function (s) { return [s.stats.weekDone || 0, 20]; } }
+  ];
+
+  /* 成就内部用到的查询（放在数据层避免循环依赖） */
+  function attrTotalOf(s) {
+    var t = 0;
+    for (var i = 0; i < ATTRS.length; i++) t += (s.attrs[ATTRS[i].key] || 0);
+    return t;
+  }
+  function gfLevelOf(s, id) {
+    var n = (s.gf && s.gf[id]) || 0, lv = 0;
+    for (var i = 0; i < GF_LEVELS.length; i++) if (n >= GF_LEVELS[i].need) lv = GF_LEVELS[i].n;
+    return lv;
+  }
+  function gfMaxLevel(s) {
+    var m = 0;
+    GONGFU.forEach(function (g) { m = Math.max(m, gfLevelOf(s, g.id)); });
+    return m;
+  }
+  function gfCountLevel(s, lv) {
+    var c = 0;
+    GONGFU.forEach(function (g) { if (gfLevelOf(s, g.id) >= lv) c++; });
+    return c;
+  }
+
+  /* ============================================================
+   * 十、修炼地图：8 个地点，一境一地
+   * ============================================================ */
+  var MAP_NODES = [
+    { key: 'lianqi', x: 60, y: 330 },
+    { key: 'zhuji', x: 185, y: 250 },
+    { key: 'jindan', x: 315, y: 310 },
+    { key: 'yuanying', x: 445, y: 200 },
+    { key: 'huashen', x: 565, y: 280 },
+    { key: 'fanxu', x: 695, y: 170 },
+    { key: 'dacheng', x: 815, y: 240 },
+    { key: 'dujie', x: 935, y: 105 }
+  ];
+
+  /* ============================================================
+   * 十一、剧情模板池（本地规则引擎）
+   * ============================================================ */
   var STORY = {
     welcome: [
       '{name}，你终于醒了。\n格子间里灵气稀薄，椅子是封印。你体内的灵根被压了很久，久到你自己都忘了它的存在。\n从今天起，每一次起身，都是在把它重新唤醒。'
@@ -429,8 +733,15 @@
       '经脉已通。{name}的灵气重新流动起来。\n这是今天最值钱的五秒。',
       '起身一次，淤塞尽散。{name}，坐魔拿你没办法。'
     ],
-    return: [
+    'return': [
       '{name}，你回来了。\n道心散了，修为还在。从前的一切都还在账户上。\n不必自责，今日完成一次起身，就算重新开始。'
+    ],
+    rest: [
+      '{name}今日调息。\n修行不是把自己逼到墙角，是知道什么时候该收。\n今天不动，明天才动得更好。',
+      '身体在恢复。{name}放下功课，只做呼吸。\n这也是修行的一部分。'
+    ],
+    unlock: [
+      '{name}翻开一卷新功法。\n纸页泛黄，字迹却新。上面写的每一个动作，你都做得出来。'
     ],
     break: {
       lianqi: '练气九层，气满则溢。{name}盘膝而坐，体内灵气开始冲撞经脉。\n这是第一道关。过了，你才算真正入了门。',
@@ -441,7 +752,6 @@
       fanxu: '返虚之后，{name}不再向外求。身体的变化已经不需要数字来证明。\n大乘之境，是把修行过成了日子。',
       dacheng: '大道至简。{name}走过的每一步都算数。\n最后一劫，只问一句：你还愿意继续吗。'
     },
-    // 奇遇：完成修炼后小概率触发
     chance: [
       { text: '{name}在起身时无意间撞见了窗外的晚霞。\n那一刻心念通达，灵气自行增长。', stones: 3, qi: 10 },
       { text: '一位路过的前辈看了{name}一眼：\n「坐得少的人，气色都不一样。」\n说完便走了，留下一缕灵气。', stones: 2, qi: 15 },
@@ -450,7 +760,6 @@
     ]
   };
 
-  /* 身体感受选项（复盘用） */
   var FEELS = [
     { id: 'light', name: '轻松' },
     { id: 'normal', name: '一般' },
@@ -461,23 +770,48 @@
   global.ZWData = {
     STAGES: STAGES,
     REALMS: REALMS,
+    REALM_DEF: REALM_DEF,
+    REALM_QI_MULT: REALM_QI_MULT,
+    REALM_ORDER: REALM_ORDER,
+    REALM_START: REALM_START,
     ATTR_GATE: ATTR_GATE,
     ATTRS: ATTRS,
     ATTR_PER_LEVEL: ATTR_PER_LEVEL,
     ATTR_MAX_LEVEL: ATTR_MAX_LEVEL,
+    ATTR_CAP_BY_REALM: ATTR_CAP_BY_REALM,
+    ATTR_FX: ATTR_FX,
     GONGFU: GONGFU,
     TIER_NAME: TIER_NAME,
     TIER_COLOR: TIER_COLOR,
-    QUICK: QUICK,
+    GF_LEVELS: GF_LEVELS,
+    MAPPING: MAPPING,
+    QUICK: QUICK(),
     TASKS: TASKS,
     TIER_MODE: TIER_MODE,
+    WEEKLY: WEEKLY,
+    LIMIT: LIMIT,
     SIT: SIT,
     STREAK_MULT: STREAK_MULT,
     ITEMS: ITEMS,
     ACHIEVES: ACHIEVES,
+    STAGE_ACHIEVES: STAGE_ACHIEVES,
+    MAP_NODES: MAP_NODES,
     STORY: STORY,
     FEELS: FEELS,
     TYPE_NAME: { breath: '吐纳', stretch: '拉伸', walk: '走动', strength: '力量', cardio: '有氧', balance: '平衡' },
     TYPE_STORY: { breath: 'afterBreath', stretch: 'afterStretch', walk: 'afterWalk', strength: 'afterStrength', cardio: 'afterCardio', balance: 'afterBalance' }
   };
+
+  /* 快捷打卡（不跟练，直接记录已完成的运动） */
+  function QUICK() {
+    return [
+      { id: 'walk10', name: '户外快走 10 分钟', qi: 30, attrs: { hai: 2 }, sec: 600, formal: true, icon: '走', type: 'cardio' },
+      { id: 'stand30', name: '站立办公 30 分钟', qi: 45, attrs: { jin: 3 }, sec: 1800, formal: false, icon: '站', type: 'stretch' },
+      { id: 'water', name: '起身接水', qi: 2, attrs: {}, sec: 30, formal: false, icon: '水', type: 'walk', dailyMax: 8 },
+      { id: 'stairs', name: '爬楼梯 2 层', qi: 8, attrs: { hai: 1 }, sec: 120, formal: false, icon: '阶', type: 'cardio', dailyMax: 6 },
+      { id: 'train20', name: '完整训练 20 分钟', qi: 70, attrs: { po: 3, hai: 2, jin: 2 }, sec: 1200, formal: true, icon: '炼', type: 'strength' },
+      { id: 'train30', name: '完整训练 30 分钟', qi: 105, attrs: { po: 5, hai: 3, jin: 3 }, sec: 1800, formal: true, icon: '炼', type: 'strength' },
+      { id: 'train45', name: '完整训练 45 分钟', qi: 200, attrs: { po: 7, hai: 4, jin: 4 }, sec: 2700, formal: true, icon: '炼', type: 'strength' }
+    ];
+  }
 })(window);
